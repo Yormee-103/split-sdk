@@ -279,3 +279,11 @@ export type {
   ClaimableRefundResult,
   ClaimableRefundEntry,
 } from "./claimableBalanceFallback.js";
+
+export {
+  queueAction,
+  executeAction,
+  cancelAction,
+  getActionStatus,
+} from "./timelockQueue.js";
+export type { TimelockAction, ActionStatus } from "./types.js";

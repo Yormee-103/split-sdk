@@ -496,3 +496,18 @@ export interface WeightedEndpoint {
   /** Weight for this endpoint (higher = more requests) */
   weight: number;
 }
+
+/** A timelock-queued action: either a treasury address change or a fee rate change. */
+export type TimelockAction =
+  | { type: "treasury_change"; newTreasury: string }
+  | { type: "fee_change"; newFeeBps: number };
+
+/** Status of a queued timelock action returned by get_action_status. */
+export interface ActionStatus {
+  /** The original action that was queued. */
+  action: TimelockAction;
+  /** Unix timestamp (seconds) when the action was queued. */
+  queuedAt: number;
+  /** Whether the action has already been executed. */
+  executed: boolean;
+}

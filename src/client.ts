@@ -80,6 +80,8 @@ import type {
   InvoiceLifecycleHooks,
   PaymentEventRecord,
   PaymentReconciliationReport,
+  TimelockAction,
+  ActionStatus,
 } from "./types.js";
 import type { DIContainer, IRPCClient, ICacheStore, IWalletAdapter } from "./container.js";
 import { InvoiceNotFoundError } from "./types.js";
@@ -111,6 +113,12 @@ import type {
   ClaimableRefundEntry,
 } from "./claimableBalanceFallback.js";
 import { Asset } from "@stellar/stellar-sdk";
+import {
+  queueAction as _queueAction,
+  executeAction as _executeAction,
+  cancelAction as _cancelAction,
+  getActionStatus as _getActionStatus,
+} from "./timelockQueue.js";
 
 /** A plugin that extends StellarSplitClient with new methods at runtime. */
 export interface StellarSplitPlugin {
@@ -1827,6 +1835,87 @@ export class StellarSplitClient {
     }
 
     return { txHash };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Issue #263 — Timelock action queue
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Queue a treasury or fee-change action on the contract's timelock queue.
+   *
+   * @param action - The action to queue (treasury_change or fee_change).
+   * @param admin  - Stellar address of the admin authorising the action.
+   * @returns The queued actionId and the transaction hash.
+   */
+  async queueAction(
+    action: TimelockAction,
+    admin: string
+  ): Promise<{ actionId: string; txHash: string }> {
+    const startTime = Date.now();
+    try {
+      const result = await _queueAction(action, admin, this.server, this.config, this._adapter);
+      telemetry.recordMethod("queueAction", true, Date.now() - startTime);
+      return result;
+    } catch (error) {
+      telemetry.recordMethod("queueAction", false, Date.now() - startTime);
+      throw error;
+    }
+  }
+
+  /**
+   * Execute a queued timelock action once the lock period has elapsed.
+   *
+   * @param actionId - The action ID returned by queueAction.
+   * @returns The transaction hash.
+   */
+  async executeAction(actionId: string): Promise<{ txHash: string }> {
+    const startTime = Date.now();
+    try {
+      const result = await _executeAction(actionId, this.server, this.config, this._adapter);
+      telemetry.recordMethod("executeAction", true, Date.now() - startTime);
+      return result;
+    } catch (error) {
+      telemetry.recordMethod("executeAction", false, Date.now() - startTime);
+      throw error;
+    }
+  }
+
+  /**
+   * Cancel a queued timelock action before it executes.
+   *
+   * @param actionId - The action ID returned by queueAction.
+   * @param admin    - Stellar address of the admin who queued the action.
+   * @returns The transaction hash.
+   */
+  async cancelAction(actionId: string, admin: string): Promise<{ txHash: string }> {
+    const startTime = Date.now();
+    try {
+      const result = await _cancelAction(actionId, admin, this.server, this.config, this._adapter);
+      telemetry.recordMethod("cancelAction", true, Date.now() - startTime);
+      return result;
+    } catch (error) {
+      telemetry.recordMethod("cancelAction", false, Date.now() - startTime);
+      throw error;
+    }
+  }
+
+  /**
+   * Fetch the current status of a queued timelock action.
+   *
+   * @param actionId - The action ID returned by queueAction.
+   * @returns ActionStatus if found, null if the actionId does not exist.
+   */
+  async getActionStatus(actionId: string): Promise<ActionStatus | null> {
+    const startTime = Date.now();
+    try {
+      const result = await _getActionStatus(actionId, this.server, this.config);
+      telemetry.recordMethod("getActionStatus", true, Date.now() - startTime);
+      return result;
+    } catch (error) {
+      telemetry.recordMethod("getActionStatus", false, Date.now() - startTime);
+      throw error;
+    }
   }
 
   // ---------------------------------------------------------------------------
