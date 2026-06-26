@@ -62,6 +62,12 @@ export interface Payment {
   ledger?: number;
   /** Unix timestamp in seconds when the payment was made (optional). */
   timestamp?: number;
+  /** Optional tip amount in stroops paid on top of the invoice amount. */
+  tip?: bigint;
+  /** SHA-256 attestation hash attached to the payment, if any. */
+  attestation_hash?: string;
+  /** Whether the payment should be donated on failure instead of refunded. */
+  donate_on_failure?: boolean;
 }
 
 /** A payment event reconstructed from contract event history. */

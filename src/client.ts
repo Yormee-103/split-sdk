@@ -111,6 +111,7 @@ import type {
   ClaimableRefundEntry,
 } from "./claimableBalanceFallback.js";
 import { Asset } from "@stellar/stellar-sdk";
+import { getPaymentHistory as _getPaymentHistory } from "./paymentHistory.js";
 
 /** A plugin that extends StellarSplitClient with new methods at runtime. */
 export interface StellarSplitPlugin {
@@ -1827,6 +1828,32 @@ export class StellarSplitClient {
     }
 
     return { txHash };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Issue #267 — Sharded payment history loader
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Fetch the full payment history for an invoice by loading all 8 payment
+   * shards concurrently and returning a merged, chronologically sorted list.
+   *
+   * No RPC write is performed — all shard reads are simulated view calls.
+   *
+   * @param invoiceId - Invoice ID whose payment history to load.
+   * @returns Merged payment list sorted by ledger sequence (oldest first).
+   *          Returns an empty array when no payments have been recorded.
+   */
+  async getPaymentHistory(invoiceId: string): Promise<Payment[]> {
+    const startTime = Date.now();
+    try {
+      const result = await _getPaymentHistory(invoiceId, this.server, this.config);
+      telemetry.recordMethod("getPaymentHistory", true, Date.now() - startTime);
+      return result;
+    } catch (error) {
+      telemetry.recordMethod("getPaymentHistory", false, Date.now() - startTime);
+      throw error;
+    }
   }
 
   // ---------------------------------------------------------------------------

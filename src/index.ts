@@ -279,3 +279,5 @@ export type {
   ClaimableRefundResult,
   ClaimableRefundEntry,
 } from "./claimableBalanceFallback.js";
+
+export { getPaymentHistory } from "./paymentHistory.js";
