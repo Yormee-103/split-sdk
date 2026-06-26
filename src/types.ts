@@ -99,6 +99,19 @@ export interface Recipient {
   amount: bigint;
 }
 
+/**
+ * A single tier in a late-payment penalty schedule.
+ *
+ * Tiers are evaluated in ascending `afterSeconds` order. The highest tier
+ * where `paymentTimestamp >= penalty_deadline + afterSeconds` applies.
+ */
+export interface PenaltyTier {
+  /** Seconds after `penalty_deadline` when this tier activates. */
+  afterSeconds: number;
+  /** Penalty rate in basis points (1 bps = 0.01%). */
+  bps: number;
+}
+
 /** An on-chain StellarSplit invoice. */
 export interface Invoice {
   /** Invoice ID (u64 from the contract). */
@@ -133,6 +146,10 @@ export interface Invoice {
   parentInvoiceId?: string;
   /** Depth in the clone chain (0 = root, 1 = cloned from root, etc.). */
   cloneDepth?: number;
+  /** Unix timestamp (seconds) after which late-payment penalties begin accruing. */
+  penalty_deadline?: number;
+  /** Ordered penalty tiers; evaluated against `penalty_deadline`. */
+  penalty_tiers?: PenaltyTier[];
 }
 
 export interface InvoiceLifecycleHooks {
@@ -495,4 +512,19 @@ export interface WeightedEndpoint {
   url: string;
   /** Weight for this endpoint (higher = more requests) */
   weight: number;
+}
+
+/** A timelock-queued action: either a treasury address change or a fee rate change. */
+export type TimelockAction =
+  | { type: "treasury_change"; newTreasury: string }
+  | { type: "fee_change"; newFeeBps: number };
+
+/** Status of a queued timelock action returned by get_action_status. */
+export interface ActionStatus {
+  /** The original action that was queued. */
+  action: TimelockAction;
+  /** Unix timestamp (seconds) when the action was queued. */
+  queuedAt: number;
+  /** Whether the action has already been executed. */
+  executed: boolean;
 }

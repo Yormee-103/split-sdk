@@ -46,6 +46,9 @@ export { watchContractUpgrade } from "./upgrade.js";
 
 export { calculateFee } from "./fee.js";
 
+export { calculatePenalty } from "./penaltyCalculator.js";
+export type { PenaltyResult } from "./penaltyCalculator.js";
+
 export { resolveToken } from "./token.js";
 
 export { watchExpiry } from "./watcher.js";
@@ -197,6 +200,7 @@ export type {
   CloneOverrides,
   OverflowBehavior,
   InvoiceExt,
+  PenaltyTier,
 } from "./types.js";
 export { InvalidTransitionError } from "./types.js";
 
